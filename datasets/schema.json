@@ -1,0 +1,63 @@
+{
+  "name": "SalesDataset",
+  "description": "Main sales dataset for Power BI reports",
+  "tables": [
+    {
+      "name": "Sales",
+      "columns": [
+        { "name": "SaleID",      "dataType": "int64" },
+        { "name": "Date",        "dataType": "dateTime" },
+        { "name": "ProductID",   "dataType": "int64" },
+        { "name": "CustomerID",  "dataType": "int64" },
+        { "name": "Region",      "dataType": "string" },
+        { "name": "Quantity",    "dataType": "int64" },
+        { "name": "UnitPrice",   "dataType": "decimal" },
+        { "name": "TotalAmount", "dataType": "decimal" }
+      ],
+      "measures": [
+        { "name": "Total Sales",     "expression": "SUM(Sales[TotalAmount])",              "formatString": "$#,##0.00" },
+        { "name": "Total Units",     "expression": "SUM(Sales[Quantity])",                 "formatString": "#,##0" },
+        { "name": "Avg Order Value", "expression": "DIVIDE([Total Sales], DISTINCTCOUNT(Sales[SaleID]))", "formatString": "$#,##0.00" },
+        { "name": "YoY Growth %",   "expression": "DIVIDE([Total Sales] - CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date])), CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date])))", "formatString": "0.00%" }
+      ]
+    },
+    {
+      "name": "Products",
+      "columns": [
+        { "name": "ProductID",   "dataType": "int64" },
+        { "name": "ProductName", "dataType": "string" },
+        { "name": "Category",    "dataType": "string" },
+        { "name": "SubCategory", "dataType": "string" },
+        { "name": "Cost",        "dataType": "decimal" }
+      ]
+    },
+    {
+      "name": "Customers",
+      "columns": [
+        { "name": "CustomerID",   "dataType": "int64" },
+        { "name": "CustomerName", "dataType": "string" },
+        { "name": "Segment",      "dataType": "string" },
+        { "name": "Country",      "dataType": "string" },
+        { "name": "City",         "dataType": "string" }
+      ]
+    },
+    {
+      "name": "Date",
+      "columns": [
+        { "name": "Date",      "dataType": "dateTime" },
+        { "name": "Year",      "dataType": "int64" },
+        { "name": "Quarter",   "dataType": "string" },
+        { "name": "Month",     "dataType": "int64" },
+        { "name": "MonthName", "dataType": "string" },
+        { "name": "Week",      "dataType": "int64" },
+        { "name": "DayOfWeek", "dataType": "string" },
+        { "name": "IsWeekend", "dataType": "boolean" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "fromTable": "Sales", "fromColumn": "ProductID",  "toTable": "Products",  "toColumn": "ProductID" },
+    { "fromTable": "Sales", "fromColumn": "CustomerID", "toTable": "Customers", "toColumn": "CustomerID" },
+    { "fromTable": "Sales", "fromColumn": "Date",       "toTable": "Date",      "toColumn": "Date" }
+  ]
+}

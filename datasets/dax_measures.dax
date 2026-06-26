@@ -1,0 +1,64 @@
+// ============================================================
+// DAX MEASURES LIBRARY
+// ============================================================
+
+// --- Sales KPIs ---
+[Total Sales] = SUM(Sales[TotalAmount])
+
+[Total Units] = SUM(Sales[Quantity])
+
+[Avg Order Value] = DIVIDE([Total Sales], DISTINCTCOUNT(Sales[SaleID]))
+
+[Profit Margin %] =
+DIVIDE(
+    SUM(Sales[TotalAmount]) - SUMX(Sales, Sales[Quantity] * RELATED(Products[Cost])),
+    SUM(Sales[TotalAmount])
+)
+
+// --- Time Intelligence ---
+[Sales LY] =
+CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))
+
+[YoY Growth %] =
+DIVIDE([Total Sales] - [Sales LY], [Sales LY])
+
+[Sales MTD] =
+CALCULATE([Total Sales], DATESMTD('Date'[Date]))
+
+[Sales QTD] =
+CALCULATE([Total Sales], DATESQTD('Date'[Date]))
+
+[Sales YTD] =
+CALCULATE([Total Sales], DATESYTD('Date'[Date]))
+
+[Rolling 3M Sales] =
+CALCULATE(
+    [Total Sales],
+    DATESINPERIOD('Date'[Date], LASTDATE('Date'[Date]), -3, MONTH)
+)
+
+// --- Customer Analytics ---
+[Active Customers] =
+DISTINCTCOUNT(Sales[CustomerID])
+
+[New Customers] =
+CALCULATE(
+    DISTINCTCOUNT(Sales[CustomerID]),
+    FILTER(
+        VALUES(Sales[CustomerID]),
+        CALCULATE(MIN(Sales[Date])) >= MIN('Date'[Date])
+    )
+)
+
+[Customer LTV] =
+DIVIDE([Total Sales], [Active Customers])
+
+// --- Rankings ---
+[Product Rank] =
+RANKX(ALL(Products[ProductName]), [Total Sales], , DESC, DENSE)
+
+[Top 10 Products Sales] =
+CALCULATE(
+    [Total Sales],
+    TOPN(10, ALL(Products[ProductName]), [Total Sales], DESC)
+)

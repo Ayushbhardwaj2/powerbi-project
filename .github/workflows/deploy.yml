@@ -1,0 +1,101 @@
+name: Power BI CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  validate:
+    name: Validate Project Files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate JSON schemas
+        run: |
+          python -c "
+          import json, glob, sys
+          files = glob.glob('datasets/*.json') + glob.glob('reports/*.json')
+          for f in files:
+              try:
+                  json.load(open(f))
+                  print(f'  OK: {f}')
+              except Exception as e:
+                  print(f'  FAIL: {f}: {e}')
+                  sys.exit(1)
+          print('All JSON files valid!')
+          "
+
+      - name: Check DAX file
+        run: test -f datasets/dax_measures.dax && echo "DAX file found"
+
+  deploy-dev:
+    name: Deploy to Dev
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    environment: development
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Dev Workspace
+        shell: pwsh
+        env:
+          POWERBI_CLIENT_ID:        ${{ secrets.POWERBI_CLIENT_ID }}
+          POWERBI_CLIENT_SECRET:    ${{ secrets.POWERBI_CLIENT_SECRET }}
+          POWERBI_TENANT_ID:        ${{ secrets.POWERBI_TENANT_ID }}
+          POWERBI_WORKSPACE_ID_DEV: ${{ secrets.POWERBI_WORKSPACE_ID_DEV }}
+        run: ./scripts/deploy.ps1 -Environment dev
+
+      - name: Trigger Dataset Refresh
+        env:
+          POWERBI_CLIENT_ID:    ${{ secrets.POWERBI_CLIENT_ID }}
+          POWERBI_CLIENT_SECRET: ${{ secrets.POWERBI_CLIENT_SECRET }}
+          POWERBI_TENANT_ID:    ${{ secrets.POWERBI_TENANT_ID }}
+          POWERBI_WORKSPACE_ID: ${{ secrets.POWERBI_WORKSPACE_ID_DEV }}
+          POWERBI_DATASET_ID:   ${{ secrets.POWERBI_DATASET_ID }}
+        run: |
+          pip install -r requirements.txt
+          cd scripts && python refresh.py
+
+  deploy-prod:
+    name: Deploy to Production
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Production Workspace
+        shell: pwsh
+        env:
+          POWERBI_CLIENT_ID:         ${{ secrets.POWERBI_CLIENT_ID }}
+          POWERBI_CLIENT_SECRET:     ${{ secrets.POWERBI_CLIENT_SECRET }}
+          POWERBI_TENANT_ID:         ${{ secrets.POWERBI_TENANT_ID }}
+          POWERBI_WORKSPACE_ID_PROD: ${{ secrets.POWERBI_WORKSPACE_ID_PROD }}
+        run: ./scripts/deploy.ps1 -Environment prod
+
+      - name: Trigger Dataset Refresh (Prod)
+        env:
+          POWERBI_CLIENT_ID:     ${{ secrets.POWERBI_CLIENT_ID }}
+          POWERBI_CLIENT_SECRET: ${{ secrets.POWERBI_CLIENT_SECRET }}
+          POWERBI_TENANT_ID:     ${{ secrets.POWERBI_TENANT_ID }}
+          POWERBI_WORKSPACE_ID:  ${{ secrets.POWERBI_WORKSPACE_ID_PROD }}
+          POWERBI_DATASET_ID:    ${{ secrets.POWERBI_DATASET_ID }}
+        run: |
+          pip install -r requirements.txt
+          cd scripts && python refresh.py

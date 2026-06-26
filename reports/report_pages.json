@@ -1,0 +1,41 @@
+{
+  "reportName": "Sales Performance Dashboard",
+  "version": "1.0.0",
+  "pages": [
+    {
+      "name": "Executive Summary",
+      "visuals": [
+        { "type": "card",      "title": "Total Sales",      "measure": "Total Sales" },
+        { "type": "card",      "title": "YoY Growth",       "measure": "YoY Growth %" },
+        { "type": "card",      "title": "Active Customers", "measure": "Active Customers" },
+        { "type": "card",      "title": "Avg Order Value",  "measure": "Avg Order Value" },
+        { "type": "lineChart", "title": "Sales Trend",      "x": "Date[Month]",   "y": "Total Sales" },
+        { "type": "barChart",  "title": "Sales by Region",  "x": "Sales[Region]", "y": "Total Sales" }
+      ]
+    },
+    {
+      "name": "Product Analysis",
+      "visuals": [
+        { "type": "treemap",     "title": "Sales by Category", "group": "Products[Category]", "value": "Total Sales" },
+        { "type": "table",       "title": "Top Products",      "columns": ["ProductName","Total Sales","Total Units","Profit Margin %"] },
+        { "type": "scatterChart","title": "Price vs Volume",   "x": "Avg Order Value", "y": "Total Units", "details": "Products[Category]" }
+      ]
+    },
+    {
+      "name": "Customer Insights",
+      "visuals": [
+        { "type": "map",   "title": "Sales by Country",  "location": "Customers[Country]", "size": "Total Sales" },
+        { "type": "donut", "title": "Sales by Segment",  "legend": "Customers[Segment]",  "value": "Total Sales" },
+        { "type": "funnel","title": "Customer Segments", "group": "Customers[Segment]",   "value": "Active Customers" }
+      ]
+    },
+    {
+      "name": "Time Intelligence",
+      "visuals": [
+        { "type": "lineChart", "title": "MTD vs Last Month",      "measures": ["Sales MTD","Sales LY"] },
+        { "type": "barChart",  "title": "Quarterly Comparison",   "x": "Date[Quarter]", "y": "Total Sales" },
+        { "type": "lineChart", "title": "Rolling 3-Month Sales",  "x": "Date[Month]",   "y": "Rolling 3M Sales" }
+      ]
+    }
+  ]
+}
